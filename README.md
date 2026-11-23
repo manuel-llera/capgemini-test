@@ -85,9 +85,30 @@ El nombre, email, teléfono y DNI se consideran obligatorios. El sistema no real
 
 | Condición | Respuesta de la solución |
 | --- | --- |
-| Escalabilidad | Arquitectura desacoplada y casos de uso independientes de infraestructura |
+| Escalabilidad funcional | Arquitectura hexagonal de puertos y adaptadores que permite incorporar nuevos contextos mediante casos de uso y adaptadores independientes |
 | Capacidad | Pruebas GET concurrentes y flujos POST/GET escalonados |
 | Kubernetes | No necesario para esta entrega; no se ha añadido infraestructura Kubernetes |
+
+#### Adaptación a otros contextos
+
+La opción de escalar la aplicación a contextos adicionales, como pagos o pedidos, se considera factible por motivos técnicos:
+
+- Los casos de uso dependen de puertos como `UserRepository`, `DniValidator` y `NotificationPort`, no de implementaciones concretas.
+- Spring Web, JPA/PostgreSQL y Feign están aislados en adaptadores de entrada y salida.
+- Las reglas de dominio no dependen directamente del framework y pueden reutilizarse sin acoplarlas a usuarios.
+- El patrón Strategy permite registrar nuevas formas de procesamiento o notificación sin modificar el caso de uso principal.
+- Los clientes externos pueden sustituirse o ampliarse mediante nuevas interfaces y adaptadores.
+
+La incorporación de pagos o pedidos seguiría separando cada contexto en sus propias entidades, casos de uso, puertos y adaptadores. Para cada contexto habría que diseñar APIs, modelo de datos y migraciones, reglas transaccionales, idempotencia, tratamiento de errores y comunicación con proveedores externos.
+
+Estimación orientativa para una fase de diseño técnico:
+
+- Incorporación de un contexto: 1-2 jornadas laborales.
+- Diseño conjunto de pagos y pedidos: 2-3 jornadas laborales.
+- Incluye análisis, contratos, puertos/adaptadores, persistencia, idempotencia, errores y diagramas.
+- No incluye implementación, pruebas automatizadas ni infraestructura de despliegue.
+
+Esta adaptabilidad se refiere a la **escalabilidad funcional**: añadir nuevos dominios sin romper la arquitectura actual. No demuestra por sí misma escalado físico hasta millones de peticiones. El escalado operativo requeriría réplicas de la aplicación, balanceo de carga, escalado automático, dimensionamiento de PostgreSQL y pruebas de carga representativas sobre la infraestructura objetivo.
 
 El límite explícito de carga masiva es una medida de seguridad. La capacidad teórica no debe confundirse con una prueba ya ejecutada y demostrada.
 
