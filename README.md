@@ -419,6 +419,7 @@ La configuración puede ajustarse con estas variables de entorno:
 ### 9.3 Verificar manualmente
 
 Se incluye la colección Postman [postman/capgemini.postman_collection.json](postman/capgemini.postman_collection.json).
+También se incluye una colección compatible con HTTPie Desktop en [postman/httpie-collection-capgemini.json](postman/httpie-collection-capgemini.json).
 
 Flujo manual recomendado:
 
@@ -585,7 +586,7 @@ Los informes se generan en:
 
 Evidencia local existente al preparar esta documentación:
 
-- 25 pruebas Surefire.
+- 26 pruebas Surefire.
 - 8 casos Failsafe.
 - Cero errores y cero fallos en esos informes.
 
