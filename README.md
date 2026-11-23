@@ -379,6 +379,22 @@ La aplicación debe iniciar en `http://localhost:8080`.
 
 La migración Flyway inicial crea las tablas `rooms` y `users` y añade las salas iniciales. Debe existir la sala `1` antes de crear o consultar usuarios.
 
+Los logs se escriben en consola y en `logs/capgemini-test.log`, con rotación por tamaño y retención limitada. Las peticiones normales se registran en DEBUG; las peticiones lentas (al menos 1 segundo por defecto) y las respuestas 5xx se registran en INFO. El ID de correlación se devuelve en `X-Correlation-ID` y aparece en los logs.
+
+La configuración puede ajustarse con estas variables de entorno:
+
+| Variable | Valor por defecto | Uso |
+| --- | --- | --- |
+| `APP_LOG_LEVEL` | `INFO` | Nivel de los logs de la aplicación; usar `DEBUG` para ver el detalle de petición/controller |
+| `SLOW_REQUEST_THRESHOLD_MS` | `1000` | Umbral, en milisegundos, para registrar peticiones lentas en INFO |
+| `LOG_FILE` | `logs/capgemini-test.log` | Ruta del fichero de log |
+| `LOG_MAX_FILE_SIZE` | `10MB` | Tamaño máximo antes de rotar el fichero |
+| `LOG_MAX_HISTORY` | `7` | Número máximo de ficheros rotados conservados |
+| `LOG_TOTAL_SIZE_CAP` | `100MB` | Límite total de espacio de los ficheros rotados |
+| `FEIGN_LOG_LEVEL` | `INFO` | Nivel de logger Feign; usar `DEBUG` para habilitar sus trazas BASIC |
+| `SQL_LOG_LEVEL` | `OFF` | Nivel SQL de Hibernate |
+| `SQL_BIND_LOG_LEVEL` | `OFF` | Nivel de parámetros SQL de Hibernate |
+
 ### 9.3 Verificar manualmente
 
 Se incluye la colección Postman [postman/capgemini.postman_collection.json](postman/capgemini.postman_collection.json).

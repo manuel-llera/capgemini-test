@@ -23,6 +23,7 @@ import com.capgemini.test.code.application.CreateUserUseCase;
 import com.capgemini.test.code.application.GetUserUseCase;
 import com.capgemini.test.code.domain.Role;
 import com.capgemini.test.code.domain.User;
+import com.capgemini.test.code.domain.exception.ExternalServiceException;
 import com.capgemini.test.code.domain.exception.ValidationException;
 
 @WebMvcTest(UserController.class)
@@ -46,6 +47,7 @@ class UserControllerTest {
                     """))
         .andExpect(status().isCreated())
         .andExpect(jsonPath("$.id").value(42))
+        .andExpect(header().exists("X-Correlation-ID"))
         .andExpect(header().string("Location", org.hamcrest.Matchers.endsWith("/users/42")));
 
     verify(createUserUseCase)
@@ -98,5 +100,23 @@ class UserControllerTest {
         .andExpect(status().isNotFound())
         .andExpect(jsonPath("$.code").value(404))
         .andExpect(jsonPath("$.message").value("User not found: 42"));
+  }
+
+  @Test
+  void externalServiceFailureKeepsTheDocumentedBadGatewayBody() throws Exception {
+    when(createUserUseCase.create(any(CreateUserCommand.class), eq(1L)))
+        .thenThrow(new ExternalServiceException("DNI validation", new IllegalStateException()));
+
+    mockMvc
+        .perform(
+            post("/users")
+                .contentType(MediaType.APPLICATION_JSON)
+                .content(
+                    """
+                    {"name":"pablo","email":"pablo@example.com","phone":"600000001","rol":"admin","dni":"12345678A"}
+                    """))
+        .andExpect(status().isBadGateway())
+        .andExpect(jsonPath("$.code").value(502))
+        .andExpect(jsonPath("$.message").value("external service unavailable"));
   }
 }

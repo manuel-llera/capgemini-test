@@ -2,6 +2,8 @@ package com.capgemini.test.code.adapter.in.web;
 
 import java.net.URI;
 
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
@@ -17,6 +19,8 @@ import com.capgemini.test.code.application.GetUserUseCase;
 @RestController
 @RequestMapping("/users")
 public class UserController {
+  private static final Logger LOGGER = LoggerFactory.getLogger(UserController.class);
+
   // La prueba fija la sala 1; sustituir esta constante por un roomId de ruta al permitir seleccionar sala.
   private static final long DEFAULT_ROOM = 1L;
 
@@ -35,17 +39,24 @@ public class UserController {
 
   @PostMapping
   public ResponseEntity<UserIdResponse> create(@RequestBody CreateUserRequest request) {
+    LOGGER.debug("Creating user request received: role={}", request.role());
     Long id = createUserUseCase.create(mapper.toCommand(request), DEFAULT_ROOM);
     URI location =
         ServletUriComponentsBuilder.fromCurrentRequest()
             .path("/{id}")
             .buildAndExpand(id)
             .toUri();
-    return ResponseEntity.created(location).body(new UserIdResponse(id));
+    ResponseEntity<UserIdResponse> response =
+        ResponseEntity.created(location).body(new UserIdResponse(id));
+    LOGGER.debug("Returning created-user response: status={}", response.getStatusCode().value());
+    return response;
   }
 
   @GetMapping("/{userId}")
   public UserResponse get(@PathVariable Long userId) {
-    return mapper.toResponse(getUserUseCase.get(userId, DEFAULT_ROOM));
+    LOGGER.debug("Getting user: userId={}", userId);
+    UserResponse response = mapper.toResponse(getUserUseCase.get(userId, DEFAULT_ROOM));
+    LOGGER.debug("Returning user response");
+    return response;
   }
 }

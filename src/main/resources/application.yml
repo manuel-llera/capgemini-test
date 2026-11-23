@@ -8,7 +8,7 @@ spring:
     hibernate:
       ddl-auto: none
     database-platform: org.hibernate.dialect.PostgreSQLDialect
-    show-sql: true
+    show-sql: false
   flyway:
     enabled: true
     baseline-on-migrate: true
@@ -18,3 +18,24 @@ spring:
 external:
   service:
     url: http://localhost:1080
+
+app:
+  logging:
+    slow-request-threshold-ms: ${SLOW_REQUEST_THRESHOLD_MS:1000}
+
+logging:
+  file:
+    name: ${LOG_FILE:logs/capgemini-test.log}
+  logback:
+    rollingpolicy:
+      max-file-size: ${LOG_MAX_FILE_SIZE:10MB}
+      max-history: ${LOG_MAX_HISTORY:7}
+      total-size-cap: ${LOG_TOTAL_SIZE_CAP:100MB}
+  level:
+    root: INFO
+    com.capgemini.test.code: ${APP_LOG_LEVEL:INFO}
+    com.capgemini.test.code.clients.DniClient: ${FEIGN_LOG_LEVEL:INFO}
+    org.hibernate.SQL: ${SQL_LOG_LEVEL:OFF}
+    org.hibernate.orm.jdbc.bind: ${SQL_BIND_LOG_LEVEL:OFF}
+  pattern:
+    level: "%5p [correlationId:%X{correlationId:-}]"
