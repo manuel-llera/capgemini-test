@@ -134,7 +134,21 @@ Adaptador JPA             Adaptadores Feign
 PostgreSQL               MockServer
 ```
 
-### 4.2 Justificación
+### 4.2 Patrones de diseño utilizados
+
+1. **Arquitectura hexagonal / puertos y adaptadores:** separa el dominio y la lógica de aplicación de las tecnologías de infraestructura.
+2. **Strategy:** permite aplicar comportamientos distintos según el contexto o el rol sin modificar el flujo principal.
+3. **Adapter:** aisla servicios externos, persistencia y transporte mediante interfaces compatibles con el modelo interno.
+4. **Use Case / Application Service:** organiza las operaciones de negocio y coordina las responsabilidades necesarias para completarlas.
+5. **Repository:** proporciona una abstracción para consultar y almacenar datos sin acoplar el dominio a la persistencia.
+6. **Dependency Injection:** entrega las dependencias necesarias a cada componente y facilita sustituir implementaciones.
+7. **Factory mediante método estático:** concentra la creación y validación inicial de objetos del dominio.
+8. **DTO / Data Transfer Object y Mapper:** separa las estructuras expuestas o recibidas de las entidades internas y transforma entre ambas representaciones.
+9. **Exception translation y manejo centralizado:** transforma errores técnicos o externos en respuestas coherentes del sistema.
+10. **Domain exception hierarchy:** expresa los fallos de negocio mediante excepciones específicas y relacionadas entre sí.
+11. **Filtros y cadena de responsabilidad:** aplica procesamiento transversal a las solicitudes sin incorporarlo a cada operación funcional.
+
+### 4.3 Justificación
 
 La arquitectura hexagonal se eligió por:
 
@@ -157,7 +171,7 @@ Coste aceptado:
 - Mayor número de interfaces y clases que en una aplicación MVC simple.
 - Mayor separación que exige mantener sincronizados puertos y adaptadores.
 
-### 4.3 Decisiones arquitectónicas
+### 4.4 Decisiones arquitectónicas
 
 | Decisión | Motivo | Consecuencia |
 | --- | --- | --- |
