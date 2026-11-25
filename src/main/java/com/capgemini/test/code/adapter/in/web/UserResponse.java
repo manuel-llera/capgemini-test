@@ -2,7 +2,9 @@ package com.capgemini.test.code.adapter.in.web;
 
 import com.fasterxml.jackson.annotation.JsonProperty;
 import com.capgemini.test.code.domain.User;
+import io.swagger.v3.oas.annotations.media.Schema;
 
+@Schema(description = "Usuario almacenado")
 public record UserResponse(
     Long id,
     String name,

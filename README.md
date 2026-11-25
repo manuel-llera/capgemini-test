@@ -101,17 +101,6 @@ La opción de escalar la aplicación a contextos adicionales, como pagos o pedid
 
 La incorporación de pagos o pedidos seguiría separando cada contexto en sus propias entidades, casos de uso, puertos y adaptadores. Para cada contexto habría que diseñar APIs, modelo de datos y migraciones, reglas transaccionales, idempotencia, tratamiento de errores y comunicación con proveedores externos.
 
-Estimación orientativa para una fase de diseño técnico:
-
-- Incorporación de un contexto: 1-2 jornadas laborales.
-- Diseño conjunto de pagos y pedidos: 2-3 jornadas laborales.
-- Incluye análisis, contratos, puertos/adaptadores, persistencia, idempotencia, errores y diagramas.
-- No incluye implementación, pruebas automatizadas ni infraestructura de despliegue.
-
-Esta adaptabilidad se refiere a la **escalabilidad funcional**: añadir nuevos dominios sin romper la arquitectura actual. No demuestra por sí misma escalado físico hasta millones de peticiones. El escalado operativo requeriría réplicas de la aplicación, balanceo de carga, escalado automático, dimensionamiento de PostgreSQL y pruebas de carga representativas sobre la infraestructura objetivo.
-
-El límite explícito de carga masiva es una medida de seguridad. La capacidad teórica no debe confundirse con una prueba ya ejecutada y demostrada.
-
 ---
 
 ## 4. Arquitectura y decisiones técnicas
@@ -147,7 +136,7 @@ PostgreSQL               MockServer
 
 ### 4.2 Justificación
 
-La arquitectura hexagonal se eligió porque la prueba valoraba:
+La arquitectura hexagonal se eligió por:
 
 1. Abstracción del framework.
 2. Desacoplamiento de infraestructura.
@@ -199,6 +188,7 @@ Coste aceptado:
 | Pruebas Java | JUnit 5, Spring Boot Test, AssertJ |
 | Pruebas Failsafe | Maven Failsafe |
 | Pruebas de carga HTTP Java | Java HTTP Client y pool de hilos |
+| Contrato OpenAPI | springdoc-openapi/Swagger |
 
 ### 5.1 Decisión de consistencia tecnológica
 
@@ -214,6 +204,15 @@ Java y Maven son la tecnología oficial para construir, probar y validar toda la
 ---
 
 ## 6. Contrato HTTP
+
+### 6.0 Documentación OpenAPI/Swagger
+
+Con la aplicación iniciada, la documentación interactiva está disponible en:
+
+- Swagger UI: `http://localhost:8080/swagger-ui/index.html`
+- OpenAPI JSON: `http://localhost:8080/v3/api-docs`
+
+Swagger documenta las operaciones `POST /users` y `GET /users/{userId}`, sus cuerpos, respuestas y ejemplos principales. La documentación se genera desde el código mediante anotaciones OpenAPI y no modifica el contrato HTTP existente.
 
 ### 6.1 Crear usuario
 
@@ -534,7 +533,8 @@ La prueba Java admite hasta 50.000 flujos:
 mvn clean verify `
   -Dcapacity.test.flows=50000 `
   -Dcapacity.test.confirm=users_test `
-  -Dtest=UserCapacityLoad
+  -Dtest=UserCapacityLoad `
+  -DskipITs
 ```
 
 La ejecución exige:
@@ -552,192 +552,6 @@ Salvaguardas:
 - Más de 50.000 se rechaza.
 - Los registros creados se eliminan al finalizar.
 - El log de MockServer se limpia por lotes.
-
----
-
-## 12. Interpretación y alcance de las pruebas Java de carga
-
-La validación oficial de carga puede realizarse con las clases Java existentes y Maven, sin herramientas adicionales.
-
-La prueba masiva genera mediciones aproximadas de latencia para POST y GET. Las verificaciones de resultados pueden ampliarse con JUnit, la API HTTP de Java y MockServer. Si se necesitan pruebas concurrentes adicionales, pueden implementarse como pruebas JUnit o clases Java dentro del mismo proyecto.
-
-### 12.1 Interpretación de flujos
-
-Un flujo completo incluye:
-
-1. Un `POST /users`.
-2. Un `GET /users/{id}`.
-
-Por tanto:
-
-- 50.000 flujos equivalen a 100.000 llamadas HTTP.
-- 50.000 flujos no equivalen a 500.000 ni a millones de peticiones.
-- La prueba de millones requiere infraestructura representativa y no debe afirmarse sin ejecución real.
-
----
-
-## 13. Evidencia y métricas
-
-Los informes se generan en:
-
-- `target/surefire-reports`: unitarias e integración.
-- `target/failsafe-reports`: aceptación.
-- `target/test-classes`: clases de pruebas compiladas.
-
-Evidencia local existente al preparar esta documentación:
-
-- 26 pruebas Surefire.
-- 8 casos Failsafe.
-- Cero errores y cero fallos en esos informes.
-
-Estas cifras no incluyen una ejecución masiva de 50.000 flujos.
-
-Antes de presentar una prueba de carga como validada deben conservarse:
-
-- Volumen objetivo y flujos completados.
-- Peticiones totales.
-- Fallos y causas.
-- Duración y throughput.
-- Latencias p50/p95/p99.
-- Base utilizada.
-- Estado de limpieza.
-- Versión del código ejecutado.
-- Recursos del entorno.
-
----
-
-## 14. Guía por perfiles
-
-### Desarrollador
-
-Responsabilidades:
-
-- Mantener reglas de dominio separadas de Spring y JPA.
-- Añadir tests junto a cambios funcionales.
-- Ejecutar `mvn clean verify`.
-- Registrar decisiones técnicas en el README o en ADR si crece el proyecto.
-- No modificar migraciones ya aplicadas; crear una nueva migración.
-
-Entregables mínimos:
-
-- Código compilable.
-- Pruebas relacionadas.
-- Migraciones reversibles o verificables.
-- Documentación actualizada.
-
-### QA
-
-Responsabilidades:
-
-- Preparar PostgreSQL, MockServer y perfiles.
-- Ejecutar la suite estándar.
-- Ejecutar manualmente el contrato de Postman.
-- Ejecutar escenarios negativos.
-- Verificar restricciones únicas y limpieza.
-- Conservar informes y métricas de carga.
-
-Criterios de aprobación:
-
-- Cero fallos en unitarias, integración y aceptación.
-- Creación y consulta correctas.
-- Notificaciones de rol correctas.
-- Conflictos HTTP esperados.
-- Limpieza de datos masivos.
-
-### Analista
-
-Responsabilidades:
-
-- Mantener trazabilidad requisito/prueba.
-- Confirmar criterios de aceptación.
-- Separar resultados demostrados de capacidades previstas.
-- Validar la interpretación de volúmenes.
-- Asegurar que el alcance opcional no se confunde con requisito obligatorio.
-
-La matriz de trazabilidad básica se encuentra en las secciones 3 y 10.
-
-### Arquitecto
-
-Responsabilidades:
-
-- Validar dependencias entre capas.
-- Revisar el uso de puertos y adaptadores.
-- Evitar acoplamiento del dominio con Spring o infraestructura.
-- Evaluar límites, rendimiento y consistencia.
-- Aprobar cambios de persistencia y contratos externos.
-
----
-
-## 15. Matriz de trazabilidad
-
-| Requisito | Implementación | Prueba |
-| --- | --- | --- |
-| POST en sala 1 | `UserController` y sala fija | `UserCreationAcceptanceIT` |
-| Nombre máximo 6 | `User.create` | `UserTest`/validación aceptación |
-| Email con `@` y `.` | `User.create` | `UserValidationAcceptanceIT` |
-| Rol válido | `Role.from` | Pruebas unitarias/aceptación |
-| Email duplicado | Comprobación y restricción única | Integración/unitarias |
-| DNI externo | `DniValidatorAdapter` y Feign | Integración/aceptación |
-| DNI conflictivo | MockServer `99999999w` | Integración/aceptación |
-| Usuario persistido | JPA/PostgreSQL/Flyway | Integración |
-| Admin por email | Estrategia `AdminEmailNotificationStrategy` | Unitarias/aceptación |
-| Superadmin por SMS | Estrategia `SuperadminSmsNotificationStrategy` | Unitarias/aceptación |
-| GET por sala | `DefaultGetUserUseCase` | Integración/aceptación |
-| Escalabilidad | Arquitectura desacoplada | Revisión arquitectónica |
-| Capacidad | Pruebas escalonadas | Carga Java |
-
----
-
-## 16. Riesgos y mitigaciones
-
-| Riesgo | Impacto | Mitigación |
-| --- | --- | --- |
-| PostgreSQL no activo | Pruebas e aplicación no funcionan | Levantar Docker y comprobar puerto 5432 |
-| `users_test` inexistente | Las pruebas apuntan a una base ausente | Ejecutar la inicialización o crearla manualmente |
-| MockServer no activo | DNI y notificaciones fallan | Levantar Docker y comprobar puerto 1080 |
-| Base productiva usada por carga | Escritura accidental de datos de prueba | Uso obligatorio de perfil test y confirmación |
-| Servidor externo lento | Timeouts o respuestas 502 | Medir latencias y revisar configuración de red |
-| Ejecución masiva sin espacio | Fallo de PostgreSQL o Docker | Revisar disco, memoria y política de limpieza |
-| Informe masivo no conservado | Resultado no verificable | Guardar logs y métricas junto a la entrega |
-| Confundir flujos y peticiones | Métricas incorrectas | Documentar que un flujo tiene POST y GET |
-
----
-
-## 17. Limpieza del entorno
-
-Para parar contenedores sin eliminar volúmenes:
-
-```powershell
-docker compose -f docker/docker-compose.yml down
-```
-
-Para eliminar también los datos persistentes:
-
-```powershell
-docker compose -f docker/docker-compose.yml down -v
-```
-
-Esta última acción elimina las bases persistidas por Docker y debe utilizarse solo cuando se desea reinicializar completamente el entorno local.
-
----
-
-## 18. Criterios de cierre
-
-Antes de cerrar una entrega se recomienda comprobar:
-
-- [ ] Docker levantado y contenedores activos.
-- [ ] Base `users_test` disponible.
-- [ ] MockServer disponible.
-- [ ] `mvn clean verify` ejecutado desde la raíz.
-- [ ] Informes Surefire sin errores ni fallos.
-- [ ] Informes Failsafe sin errores ni fallos.
-- [ ] Contrato POST/GET comprobado.
-- [ ] Roles `admin` y `superadmin` comprobados.
-- [ ] DNI válido e inválido comprobados.
-- [ ] Restricciones de duplicados comprobadas.
-- [ ] Datos de carga limpiados.
-- [ ] Evidencia masiva guardada si se ejecutó.
-- [ ] README actualizado con cambios posteriores.
-- [ ] Rama `main` preparada para entrega pública.
+- `-DskipITs` evita que Failsafe ejecute también las pruebas de aceptación durante `verify`.
 
 ---

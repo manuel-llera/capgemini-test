@@ -53,6 +53,20 @@ class UserApiIntegrationTest {
     externalServiceStub.reset();
   }
 
+  @Test
+  void openApiDocumentationIsAvailable() throws Exception {
+    mockMvc
+        .perform(get("/v3/api-docs"))
+        .andExpect(status().isOk())
+        .andExpect(jsonPath("$.info.title").value("Capgemini Test - Gestión de usuarios"))
+        .andExpect(jsonPath("$.paths./users.post").exists())
+        .andExpect(jsonPath("$.paths./users/{userId}.get").exists());
+
+    mockMvc
+        .perform(get("/swagger-ui/index.html"))
+        .andExpect(status().isOk());
+  }
+
   @AfterAll
   static void stopExternalServiceStub() {
     externalServiceStub.close();
