@@ -1,234 +1,234 @@
-# Prueba técnica — Gestión de usuarios
+# Technical Assessment — User Management
 
-## 1. Propósito del documento
+[English](README.md) | [Español](README.es.md)
 
-Este documento describe la solución entregada para el servicio de gestión de usuarios de la sala 1. Está dirigido a cuatro perfiles:
+## 1. Purpose
 
-- **Desarrollador:** reproducir el entorno, ejecutar la aplicación y modificar el código.
-- **QA:** ejecutar las pruebas, verificar los contratos y completar la evidencia.
-- **Analista:** comprobar requisitos funcionales, trazabilidad y criterios de aceptación.
-- **Arquitecto:** revisar arquitectura, decisiones técnicas, límites y extensibilidad.
+This document describes the submitted solution for the room 1 user-management service. It is intended for four audiences:
 
-La fuente de requisitos original se conserva en [README-prueba-tecnica.md](README-prueba-tecnica.md).
+- **Developer:** reproduce the environment, run the application, and modify the code.
+- **QA:** run the tests, verify the contracts, and complete the evidence.
+- **Analyst:** check the functional requirements, traceability, and acceptance criteria.
+- **Architect:** review the architecture, technical decisions, boundaries, and extensibility.
 
----
+The original Spanish requirements are preserved in [README-prueba-tecnica.md](README-prueba-tecnica.md).
 
-## 1.1 Uso responsable de inteligencia artificial
+## 1.1 Responsible use of artificial intelligence
 
-Durante el desarrollo y la documentación del proyecto se ha utilizado inteligencia artificial como herramienta de apoyo para:
+Artificial intelligence was used during development and documentation as a supporting tool to:
 
-- Analizar el enunciado y comprobar la cobertura de requisitos.
-- Sugerir estructuras de código y pruebas.
-- Identificar inconsistencias y oportunidades de mejora.
-- Proponer documentación técnica y redactar explicaciones.
-- Revisar decisiones técnicas, criterios de ejecución y trazabilidad.
+- Analyze the assignment and check requirements coverage.
+- Suggest code and test structures.
+- Identify inconsistencies and opportunities for improvement.
+- Propose technical documentation and draft explanations.
+- Review technical decisions, execution criteria, and traceability.
 
-La inteligencia artificial se considera una herramienta de productividad que ha llegado para integrarse en el ciclo de desarrollo, no como sustituto de la responsabilidad profesional. La arquitectura, las decisiones técnicas, las modificaciones del repositorio y la documentación deben ser revisadas y validadas por personas antes de aprobar una entrega.
+Artificial intelligence is considered a productivity tool that is becoming part of the development lifecycle, not a substitute for professional responsibility. The architecture, technical decisions, repository changes, and documentation must be reviewed and validated by people before a submission is approved.
 
-Por este motivo:
+For this reason:
 
-- Todo el código generado o asistido por IA ha sido integrado, comprobado y validado mediante las pruebas disponibles.
-- Las decisiones técnicas requieren criterio humano sobre el contexto, los requisitos y las restricciones del proyecto.
-- Las respuestas externas, resultados de ejecución y métricas deben verificarse antes de presentarse como evidencia.
-- El uso de IA no elimina la necesidad de revisión de código, control de calidad ni responsabilidad sobre el producto final.
-
----
-
-## 2. Resumen ejecutivo
-
-La solución implementa una API REST con Spring Boot 3.2 y Java 17 para crear y consultar usuarios de la sala 1.
-
-Funcionalidades disponibles:
-
-- Persistencia de usuarios en PostgreSQL.
-- Validaciones locales de nombre, email, teléfono, DNI y rol.
-- Detección de emails duplicados.
-- Validación externa del DNI mediante MockServer.
-- Notificación por email para usuarios `admin`.
-- Notificación por SMS para usuarios `superadmin`.
-- Migraciones Flyway.
-- Arquitectura hexagonal.
-- Pruebas unitarias, de integración, aceptación y carga.
-
-Estado de entrega:
-
-- **Implementación funcional:** disponible.
-- **Pruebas estándar:** disponibles y con informes locales existentes.
-- **Pruebas de carga masiva:** implementadas, pero no registradas como ejecutadas en este README hasta disponer de una ejecución real.
-- **Kubernetes:** no implementado; no se considera necesario para demostrar el alcance solicitado.
+- All AI-generated or AI-assisted code has been integrated, checked, and validated using the available tests.
+- Technical decisions require human judgment about the project's context, requirements, and constraints.
+- External responses, execution results, and metrics must be verified before being presented as evidence.
+- The use of AI does not remove the need for code review, quality assurance, or accountability for the product.
 
 ---
 
-## 3. Alcance funcional
+## 2. Executive summary
 
-### 3.1 Requisitos obligatorios
+The solution implements a REST API with Spring Boot 3.2 and Java 17 to create and retrieve users in room 1.
 
-| Requisito | Decisión implementada | Resultado |
+Available features:
+
+- User persistence in PostgreSQL.
+- Local name, email, phone, DNI (Spanish national identity number), and role validation.
+- Duplicate email detection.
+- External DNI validation through MockServer.
+- Email notification for `admin` users.
+- SMS notification for `superadmin` users.
+- Flyway migrations.
+- Hexagonal architecture.
+- Unit, integration, acceptance, and load tests.
+
+Delivery status:
+
+- **Functional implementation:** available.
+- **Standard tests:** available, with local reports already present.
+- **Large-scale load tests:** implemented, but not recorded as executed in this README until an actual run is available.
+- **Kubernetes:** not implemented; it is not considered necessary to demonstrate the requested scope.
+
+---
+
+## 3. Functional scope
+
+### 3.1 Mandatory requirements
+
+| Requirement | Implemented decision | Outcome |
 | --- | --- | --- |
-| Usuario en la sala 1 | El controlador fija internamente el ID de sala `1` | POST y GET operan sobre esa sala |
-| Nombre | No admite un valor vacío y debe tener como máximo 6 caracteres | `409`, campo `userName` |
-| Email | Debe contener `@` y `.` | `409`, campo `email` |
-| Rol | Solo admite `admin` y `superadmin`, sin distinguir mayúsculas/minúsculas | `409`, campo `role` |
-| Email duplicado | Se comprueba antes de persistir y por restricción única en PostgreSQL | `409`, campo `email` |
-| DNI | Se valida contra `PATCH /check-dni` | `409` para el DNI no válido |
-| DNI duplicado | Está protegido por restricción única en PostgreSQL | `409`, campo `dni` |
-| Teléfono | Debe existir; PostgreSQL impone unicidad | `409`, campo `phone` si está duplicado |
-| Persistencia | JPA y PostgreSQL | Usuario disponible mediante GET |
-| Usuario `admin` | Se envía email con `usuario guardado` | `POST /email` |
-| Usuario `superadmin` | Se envía SMS con `usuario guardado` | `POST /sms` |
-| Creación | Devuelve el ID generado | `201 Created` y cabecera `Location` |
-| Consulta | El usuario debe pertenecer a la sala 1 | `200` o `404` |
+| User in room 1 | The controller sets the room ID to `1` internally | POST and GET operate on that room |
+| Name | Must not be blank and must have at most 6 characters | `409`, `userName` field |
+| Email | Must contain `@` and `.` | `409`, `email` field |
+| Role | Only `admin` and `superadmin` are accepted, case-insensitively | `409`, `role` field |
+| Duplicate email | Checked before persistence and enforced by a PostgreSQL unique constraint | `409`, `email` field |
+| DNI | Validated through `PATCH /check-dni` | `409` for an invalid DNI |
+| Duplicate DNI | Protected by a PostgreSQL unique constraint | `409`, `dni` field |
+| Phone | Required; PostgreSQL enforces uniqueness | `409`, `phone` field if duplicated |
+| Persistence | JPA and PostgreSQL | User is available through GET |
+| `admin` user | Sends an email with `usuario guardado` | `POST /email` |
+| `superadmin` user | Sends an SMS with `usuario guardado` | `POST /sms` |
+| Creation | Returns the generated ID | `201 Created` and `Location` header |
+| Retrieval | User must belong to room 1 | `200` or `404` |
 
-El nombre, email, teléfono y DNI se consideran obligatorios. El sistema no realiza validaciones adicionales de formato de teléfono o DNI fuera del contrato de MockServer.
+Name, email, phone, and DNI are required. The system performs no additional phone or DNI format validation beyond the MockServer contract.
 
-### 3.2 Condiciones opcionales
+### 3.2 Optional conditions
 
-| Condición | Respuesta de la solución |
+| Condition | Solution |
 | --- | --- |
-| Escalabilidad funcional | Arquitectura hexagonal de puertos y adaptadores que permite incorporar nuevos contextos mediante casos de uso y adaptadores independientes |
-| Capacidad | Pruebas GET concurrentes y flujos POST/GET escalonados |
-| Kubernetes | No necesario para esta entrega; no se ha añadido infraestructura Kubernetes |
+| Functional scalability | Hexagonal ports-and-adapters architecture enables new contexts to be added through independent use cases and adapters |
+| Capacity | Concurrent GET tests and staged POST/GET flows |
+| Kubernetes | Not required for this submission; no Kubernetes infrastructure has been added |
 
-#### Adaptación a otros contextos
+#### Adapting to other contexts
 
-La opción de escalar la aplicación a contextos adicionales, como pagos o pedidos, se considera factible por motivos técnicos:
+The application can technically be extended to additional contexts such as payments or orders for the following reasons:
 
-- Los casos de uso dependen de puertos como `UserRepository`, `DniValidator` y `NotificationPort`, no de implementaciones concretas.
-- Spring Web, JPA/PostgreSQL y Feign están aislados en adaptadores de entrada y salida.
-- Las reglas de dominio no dependen directamente del framework y pueden reutilizarse sin acoplarlas a usuarios.
-- El patrón Strategy permite registrar nuevas formas de procesamiento o notificación sin modificar el caso de uso principal.
-- Los clientes externos pueden sustituirse o ampliarse mediante nuevas interfaces y adaptadores.
+- Use cases depend on ports such as `UserRepository`, `DniValidator`, and `NotificationPort`, rather than concrete implementations.
+- Spring Web, JPA/PostgreSQL, and Feign are isolated in inbound and outbound adapters.
+- Domain rules do not directly depend on the framework and can be reused without coupling them to users.
+- The Strategy pattern allows new processing or notification approaches to be registered without changing the main use case.
+- External clients can be replaced or extended through new interfaces and adapters.
 
-La incorporación de pagos o pedidos seguiría separando cada contexto en sus propias entidades, casos de uso, puertos y adaptadores. Para cada contexto habría que diseñar APIs, modelo de datos y migraciones, reglas transaccionales, idempotencia, tratamiento de errores y comunicación con proveedores externos.
+Adding payments or orders would keep each context separated into its own entities, use cases, ports, and adapters. Each context would require its own API, data model and migrations, transaction rules, idempotency, error handling, and communication with external providers.
 
 ---
 
-## 4. Arquitectura y decisiones técnicas
+## 4. Architecture and technical decisions
 
-### 4.1 Estilo arquitectónico
+### 4.1 Architectural style
 
-Se utiliza una arquitectura hexagonal o de puertos y adaptadores:
+The solution uses hexagonal architecture, also known as ports and adapters:
 
-- **Dominio:** entidades, reglas y excepciones del negocio.
-- **Aplicación:** casos de uso y puertos.
-- **Adaptadores de entrada:** controlador REST y mapeo HTTP.
-- **Adaptadores de salida:** JPA/PostgreSQL y clientes Feign.
-- **Servicios externos:** MockServer para DNI y notificaciones.
+- **Domain:** entities, business rules, and exceptions.
+- **Application:** use cases and ports.
+- **Inbound adapters:** REST controller and HTTP mapping.
+- **Outbound adapters:** JPA/PostgreSQL and Feign clients.
+- **External services:** MockServer for DNI validation and notifications.
 
 ```text
-Cliente HTTP
+HTTP client
     |
     v
-Controlador REST
+REST controller
     |
     v
-Caso de uso de aplicación
+Application use case
     |                         |
     v                         v
-Puerto de repositorio      Validador/notificador
+Repository port           Validator/notifier
     |                         |
     v                         v
-Adaptador JPA             Adaptadores Feign
+JPA adapter               Feign adapters
     |                         |
     v                         v
-PostgreSQL               MockServer
+PostgreSQL                MockServer
 ```
 
-### 4.2 Patrones de diseño utilizados
+### 4.2 Design patterns used
 
-1. **Arquitectura hexagonal / puertos y adaptadores:** separa el dominio y la lógica de aplicación de las tecnologías de infraestructura.
-2. **Strategy:** permite aplicar comportamientos distintos según el contexto o el rol sin modificar el flujo principal.
-3. **Adapter:** aisla servicios externos, persistencia y transporte mediante interfaces compatibles con el modelo interno.
-4. **Use Case / Application Service:** organiza las operaciones de negocio y coordina las responsabilidades necesarias para completarlas.
-5. **Repository:** proporciona una abstracción para consultar y almacenar datos sin acoplar el dominio a la persistencia.
-6. **Dependency Injection:** entrega las dependencias necesarias a cada componente y facilita sustituir implementaciones.
-7. **Factory mediante método estático:** concentra la creación y validación inicial de objetos del dominio.
-8. **DTO / Data Transfer Object y Mapper:** separa las estructuras expuestas o recibidas de las entidades internas y transforma entre ambas representaciones.
-9. **Exception translation y manejo centralizado:** transforma errores técnicos o externos en respuestas coherentes del sistema.
-10. **Domain exception hierarchy:** expresa los fallos de negocio mediante excepciones específicas y relacionadas entre sí.
-11. **Filtros y cadena de responsabilidad:** aplica procesamiento transversal a las solicitudes sin incorporarlo a cada operación funcional.
+1. **Hexagonal architecture / ports and adapters:** separates the domain and application logic from infrastructure technologies.
+2. **Strategy:** applies different behavior by context or role without modifying the main flow.
+3. **Adapter:** isolates external services, persistence, and transport behind interfaces compatible with the internal model.
+4. **Use Case / Application Service:** organizes business operations and coordinates the responsibilities needed to complete them.
+5. **Repository:** abstracts data queries and storage without coupling the domain to persistence.
+6. **Dependency Injection:** provides each component with its dependencies and makes implementations easier to replace.
+7. **Factory through a static method:** centralizes the initial creation and validation of domain objects.
+8. **DTO / Data Transfer Object and Mapper:** separates exposed or received structures from internal entities and maps between the representations.
+9. **Exception translation and centralized handling:** turns technical or external errors into consistent system responses.
+10. **Domain exception hierarchy:** expresses business failures through specific, related exceptions.
+11. **Filters and chain of responsibility:** applies cross-cutting request processing without embedding it in each functional operation.
 
-### 4.3 Justificación
+### 4.3 Rationale
 
-La arquitectura hexagonal se eligió por:
+Hexagonal architecture was chosen for:
 
-1. Abstracción del framework.
-2. Desacoplamiento de infraestructura.
-3. Patrones de diseño.
-4. Pruebas unitarias y de integración.
-5. Facilidad para sustituir servicios externos.
+1. Framework abstraction.
+2. Infrastructure decoupling.
+3. Use of design patterns.
+4. Unit and integration testing.
+5. Ease of replacing external services.
 
-Ventajas obtenidas:
+Benefits:
 
-- Las reglas de negocio no dependen de Spring MVC, JPA ni MockServer.
-- Los casos de uso no conocen detalles HTTP.
-- Las estrategias de notificación se seleccionan por rol.
-- PostgreSQL puede sustituirse sin cambiar el dominio.
-- La aplicación puede ampliarse a otros contextos sin modificar las reglas centrales.
+- Business rules do not depend on Spring MVC, JPA, or MockServer.
+- Use cases do not know about HTTP details.
+- Notification strategies are selected by role.
+- PostgreSQL can be replaced without changing the domain.
+- The application can be extended to other contexts without modifying core rules.
 
-Coste aceptado:
+Accepted trade-offs:
 
-- Mayor número de interfaces y clases que en una aplicación MVC simple.
-- Mayor separación que exige mantener sincronizados puertos y adaptadores.
+- More interfaces and classes than a simple MVC application.
+- Greater separation, which requires ports and adapters to be kept in sync.
 
-### 4.4 Decisiones arquitectónicas
+### 4.4 Architectural decisions
 
-| Decisión | Motivo | Consecuencia |
+| Decision | Reason | Consequence |
 | --- | --- | --- |
-| Sala fija `1` | Es el alcance definido por el enunciado | No existe selección dinámica de sala en la API |
-| IDs persistidos como `BIGINT` | Mejor preparación para crecimiento | Cambia el tipo inicial `SERIAL` mediante migración Flyway |
-| Flyway con datos iniciales | Reproduce estructura y salas mínimas | La sala 1 debe existir antes de consultar o crear |
-| Feign para servicios externos | Separación HTTP configurable | La URL externa se define en la configuración |
-| Estrategia por rol | Extensión sin modificar el caso de uso central | Cada rol debe tener una estrategia registrada |
-| Persistir antes de notificar | Evitar pérdida de datos por fallo de un canal externo | Una notificación fallida no revierte la creación |
-| Base `users_test` para pruebas | Aislar datos automatizados | Las pruebas no deben usar la base principal |
-| Límite de 50.000 flujos | Prevenir escrituras masivas accidentales | Requiere confirmación explícita por propiedad |
+| Fixed room `1` | Scope defined by the assignment | The API does not support dynamic room selection |
+| Persisted IDs use `BIGINT` | Better prepared for growth | Changes the initial `SERIAL` type through a Flyway migration |
+| Flyway with seed data | Reproduces the minimum schema and rooms | Room 1 must exist before retrieving or creating users |
+| Feign for external services | Configurable HTTP separation | The external URL is defined in configuration |
+| Strategy by role | Extensibility without changing the core use case | A strategy must be registered for each role |
+| Persist before notifying | Prevents data loss if an external channel fails | A failed notification does not roll back user creation |
+| `users_test` database for tests | Isolates automated test data | Tests must not use the main database |
+| Limit of 50,000 flows | Prevents accidental bulk writes | Requires explicit confirmation through a property |
 
 ---
 
-## 5. Stack tecnológico
+## 5. Technology stack
 
-| Componente | Tecnología |
+| Component | Technology |
 | --- | --- |
-| Lenguaje | Java 17 |
+| Language | Java 17 |
 | Framework | Spring Boot 3.2.0 |
-| Persistencia | Spring Data JPA/Hibernate |
-| Base de datos | PostgreSQL 17 |
-| Migraciones | Flyway |
-| Cliente HTTP externo | Spring Cloud OpenFeign |
-| Mock HTTP | MockServer |
-| Contenedores | Docker Compose |
+| Persistence | Spring Data JPA/Hibernate |
+| Database | PostgreSQL 17 |
+| Migrations | Flyway |
+| External HTTP client | Spring Cloud OpenFeign |
+| HTTP mock | MockServer |
+| Containers | Docker Compose |
 | Build | Maven |
-| Pruebas Java | JUnit 5, Spring Boot Test, AssertJ |
-| Pruebas Failsafe | Maven Failsafe |
-| Pruebas de carga HTTP Java | Java HTTP Client y pool de hilos |
-| Contrato OpenAPI | springdoc-openapi/Swagger |
+| Java tests | JUnit 5, Spring Boot Test, AssertJ |
+| Failsafe tests | Maven Failsafe |
+| Java HTTP load tests | Java HTTP Client and thread pool |
+| OpenAPI contract | springdoc-openapi/Swagger |
 
-### 5.1 Decisión de consistencia tecnológica
+### 5.1 Technology consistency
 
-Java y Maven son la tecnología oficial para construir, probar y validar toda la entrega. No es necesario ninguna tecnología adicional para:
+Java and Maven are the official technologies for building, testing, and validating the entire submission. No additional technology is required to:
 
-- Ejecutar las pruebas unitarias.
-- Ejecutar las pruebas de integración.
-- Ejecutar las pruebas de aceptación.
-- Ejecutar la prueba masiva Java de capacidad.
-- Medir latencias POST/GET.
-- Generar informes Maven.
+- Run unit tests.
+- Run integration tests.
+- Run acceptance tests.
+- Run the Java capacity load test.
+- Measure POST/GET latency.
+- Generate Maven reports.
 
 ---
 
-## 6. Contrato HTTP
+## 6. HTTP contract
 
-### 6.0 Documentación OpenAPI/Swagger
+### 6.0 OpenAPI/Swagger documentation
 
-Con la aplicación iniciada, la documentación interactiva está disponible en:
+Once the application is running, interactive documentation is available at:
 
 - Swagger UI: `http://localhost:8080/swagger-ui/index.html`
 - OpenAPI JSON: `http://localhost:8080/v3/api-docs`
 
-Swagger documenta las operaciones `POST /users` y `GET /users/{userId}`, sus cuerpos, respuestas y ejemplos principales. La documentación se genera desde el código mediante anotaciones OpenAPI y no modifica el contrato HTTP existente.
+Swagger documents the `POST /users` and `GET /users/{userId}` operations, their request bodies, responses, and main examples. The documentation is generated from the code using OpenAPI annotations and does not change the existing HTTP contract.
 
-### 6.1 Crear usuario
+### 6.1 Create a user
 
 ```http
 POST /users
@@ -245,7 +245,7 @@ Content-Type: application/json
 }
 ```
 
-Respuesta:
+Response:
 
 ```http
 HTTP/1.1 201 Created
@@ -258,22 +258,22 @@ Location: /users/123
 }
 ```
 
-No confundir el campo de entrada `rol` con el campo persistido de rol. Ambos admiten los valores `admin` y `superadmin`.
+Do not confuse the input field `rol` with the persisted role field. Both accept `admin` and `superadmin`.
 
-### 6.2 Consultar usuario
+### 6.2 Retrieve a user
 
 ```http
 GET /users/{id}
 ```
 
-Respuestas:
+Responses:
 
-- `200 OK`: el usuario existe y pertenece a la sala 1.
-- `404 Not Found`: no existe el usuario o no pertenece a la sala 1.
+- `200 OK`: the user exists and belongs to room 1.
+- `404 Not Found`: the user does not exist or does not belong to room 1.
 
-### 6.3 Respuestas de conflicto y error
+### 6.3 Conflict and error responses
 
-Ejemplo de conflicto:
+Conflict example:
 
 ```json
 {
@@ -282,7 +282,7 @@ Ejemplo de conflicto:
 }
 ```
 
-Campos posibles:
+Possible fields:
 
 - `email`
 - `dni`
@@ -290,59 +290,59 @@ Campos posibles:
 - `role`
 - `userName`
 
-Otros resultados:
+Other results:
 
-- `404 Not Found`: usuario o sala inexistente.
-- `502 Bad Gateway`: servicio externo no disponible o respuesta externa inesperada durante la validación DNI.
-- `500 Internal Server Error`: error no controlado que debe investigarse con el log de la aplicación.
+- `404 Not Found`: user or room does not exist.
+- `502 Bad Gateway`: external service is unavailable or returns an unexpected response during DNI validation.
+- `500 Internal Server Error`: unhandled error that should be investigated using the application log.
 
 ---
 
-## 7. Configuración previa
+## 7. Prerequisites and configuration
 
-### 7.1 Prerrequisitos
+### 7.1 Prerequisites
 
-| Herramienta | Uso | Comprobación |
+| Tool | Purpose | Check |
 | --- | --- | --- |
-| Java 17 | Compilar y ejecutar Spring Boot | `java -version` |
-| Maven | Build y ejecución de pruebas | `mvn -version` |
-| Docker Desktop o Docker Engine | Levantar PostgreSQL y MockServer | `docker info` |
-| Docker Compose | Orquestar contenedores locales | `docker compose version` |
-| Git | Obtener y versionar el repositorio | `git --version` |
+| Java 17 | Compile and run Spring Boot | `java -version` |
+| Maven | Build and run tests | `mvn -version` |
+| Docker Desktop or Docker Engine | Start PostgreSQL and MockServer | `docker info` |
+| Docker Compose | Orchestrate local containers | `docker compose version` |
+| Git | Clone and version the repository | `git --version` |
 
-### 7.2 Puertos y bases de datos
+### 7.2 Ports and databases
 
-| Recurso | Dirección |
+| Resource | Address |
 | --- | --- |
-| API Spring | `http://localhost:8080` |
+| Spring API | `http://localhost:8080` |
 | PostgreSQL | `localhost:5432` |
-| Base de desarrollo | `users` |
-| Base de pruebas | `users_test` |
+| Development database | `users` |
+| Test database | `users_test` |
 | MockServer | `http://localhost:1080` |
 
-Credenciales locales documentadas:
+Documented local credentials:
 
-- Usuario: `user`
-- Contraseña: `password`
+- Username: `user`
+- Password: `password`
 
-Estas credenciales están destinadas exclusivamente al entorno local de prueba. No deben reutilizarse en producción.
+These credentials are intended exclusively for the local test environment. They must not be reused in production.
 
-### 7.3 Perfiles de Spring
+### 7.3 Spring profiles
 
-| Entorno | Configuración | Base |
+| Environment | Configuration | Database |
 | --- | --- | --- |
-| Desarrollo | `application.yml` | `users` |
-| Pruebas | `application-test.yml` y `@ActiveProfiles("test")` | `users_test` |
+| Development | `application.yml` | `users` |
+| Tests | `application-test.yml` and `@ActiveProfiles("test")` | `users_test` |
 
-Flyway está habilitado en ambos perfiles. Hibernate utiliza `ddl-auto: none`; la estructura debe proceder de las migraciones Flyway.
+Flyway is enabled in both profiles. Hibernate uses `ddl-auto: none`; the schema must be created by Flyway migrations.
 
 ---
 
-## 8. Levantamiento del entorno
+## 8. Starting the environment
 
-### 8.1 Iniciar Docker
+### 8.1 Start Docker
 
-Desde la raíz del repositorio:
+From the repository root:
 
 ```powershell
 docker compose -f docker/docker-compose.yml up -d
@@ -350,9 +350,9 @@ docker compose -f docker/docker-compose.yml ps
 docker info
 ```
 
-Debe confirmarse que `postgres` y `mockserver` están activos.
+Confirm that `postgres` and `mockserver` are running.
 
-Para el perfil con menor retención de registros MockServer:
+For the profile with lower MockServer log retention:
 
 ```powershell
 docker compose `
@@ -361,23 +361,23 @@ docker compose `
   up -d
 ```
 
-### 8.2 Crear o comprobar la base de pruebas
+### 8.2 Create or check the test database
 
-La inicialización de Docker crea `users_test` mediante [docker/postgres-init/01-create-test-database.sql](docker/postgres-init/01-create-test-database.sql).
+Docker initialization creates `users_test` through [docker/postgres-init/01-create-test-database.sql](docker/postgres-init/01-create-test-database.sql).
 
-Comprobación:
+Check:
 
 ```powershell
 docker exec postgres_db psql -U user -d users_test -c "SELECT 1;"
 ```
 
-Si el volumen PostgreSQL ya existía antes de incorporar la base de pruebas, se puede crear manualmente:
+If the PostgreSQL volume existed before the test database was added, it can be created manually:
 
 ```powershell
 docker exec postgres_db psql -U user -d postgres -c "CREATE DATABASE users_test;"
 ```
 
-Comprobación de MockServer:
+Check MockServer:
 
 ```powershell
 curl.exe http://localhost:1080/mockserver/status
@@ -385,149 +385,149 @@ curl.exe http://localhost:1080/mockserver/status
 
 ---
 
-## 9. Ejecución funcional
+## 9. Running the application
 
-### 9.1 Compilar
+### 9.1 Build
 
-Desde la raíz del repositorio:
+From the repository root:
 
 ```powershell
 mvn clean package
 ```
 
-El paquete generado estará en:
+The generated package will be at:
 
 ```text
 target/code-0.0.1-SNAPSHOT.jar
 ```
 
-### 9.2 Ejecutar la aplicación
+### 9.2 Run the application
 
-Con Docker activo y PostgreSQL preparado:
+With Docker running and PostgreSQL prepared:
 
 ```powershell
 java -jar target/code-0.0.1-SNAPSHOT.jar
 ```
 
-La aplicación debe iniciar en `http://localhost:8080`.
+The application should start at `http://localhost:8080`.
 
-La migración Flyway inicial crea las tablas `rooms` y `users` y añade las salas iniciales. Debe existir la sala `1` antes de crear o consultar usuarios.
+The initial Flyway migration creates the `rooms` and `users` tables and inserts the initial rooms. Room `1` must exist before users can be created or retrieved.
 
-Los logs se escriben en consola y en `logs/capgemini-test.log`, con rotación por tamaño y retención limitada. Las peticiones normales se registran en DEBUG; las peticiones lentas (al menos 1 segundo por defecto) y las respuestas 5xx se registran en INFO. El ID de correlación se devuelve en `X-Correlation-ID` y aparece en los logs.
+Logs are written to the console and to `logs/capgemini-test.log`, with size-based rotation and limited retention. Normal requests are logged at DEBUG; slow requests (at least 1 second by default) and 5xx responses are logged at INFO. The correlation ID is returned in `X-Correlation-ID` and appears in the logs.
 
-La configuración puede ajustarse con estas variables de entorno:
+The configuration can be adjusted through these environment variables:
 
-| Variable | Valor por defecto | Uso |
+| Variable | Default | Purpose |
 | --- | --- | --- |
-| `APP_LOG_LEVEL` | `INFO` | Nivel de los logs de la aplicación; usar `DEBUG` para ver el detalle de petición/controller |
-| `SLOW_REQUEST_THRESHOLD_MS` | `1000` | Umbral, en milisegundos, para registrar peticiones lentas en INFO |
-| `LOG_FILE` | `logs/capgemini-test.log` | Ruta del fichero de log |
-| `LOG_MAX_FILE_SIZE` | `10MB` | Tamaño máximo antes de rotar el fichero |
-| `LOG_MAX_HISTORY` | `7` | Número máximo de ficheros rotados conservados |
-| `LOG_TOTAL_SIZE_CAP` | `100MB` | Límite total de espacio de los ficheros rotados |
-| `FEIGN_LOG_LEVEL` | `INFO` | Nivel de logger Feign; usar `DEBUG` para habilitar sus trazas BASIC |
-| `SQL_LOG_LEVEL` | `OFF` | Nivel SQL de Hibernate |
-| `SQL_BIND_LOG_LEVEL` | `OFF` | Nivel de parámetros SQL de Hibernate |
+| `APP_LOG_LEVEL` | `INFO` | Application log level; use `DEBUG` to see request/controller details |
+| `SLOW_REQUEST_THRESHOLD_MS` | `1000` | Threshold, in milliseconds, for logging slow requests at INFO |
+| `LOG_FILE` | `logs/capgemini-test.log` | Log file path |
+| `LOG_MAX_FILE_SIZE` | `10MB` | Maximum file size before rotation |
+| `LOG_MAX_HISTORY` | `7` | Maximum number of rotated files to retain |
+| `LOG_TOTAL_SIZE_CAP` | `100MB` | Total size limit for rotated files |
+| `FEIGN_LOG_LEVEL` | `INFO` | Feign logger level; use `DEBUG` to enable BASIC traces |
+| `SQL_LOG_LEVEL` | `OFF` | Hibernate SQL log level |
+| `SQL_BIND_LOG_LEVEL` | `OFF` | Hibernate SQL parameter log level |
 
-### 9.3 Verificar manualmente
+### 9.3 Manual verification
 
-Se incluye la colección Postman [postman/capgemini.postman_collection.json](postman/capgemini.postman_collection.json).
-También se incluye una colección compatible con HTTPie Desktop en [postman/httpie-collection-capgemini.json](postman/httpie-collection-capgemini.json).
+The Postman collection is available at [postman/capgemini.postman_collection.json](postman/capgemini.postman_collection.json).
+An HTTPie Desktop-compatible collection is also available at [postman/httpie-collection-capgemini.json](postman/httpie-collection-capgemini.json).
 
-Flujo manual recomendado:
+Recommended manual flow:
 
-1. Comprobar `GET /users/1`.
-2. Crear un usuario `admin`.
-3. Confirmar el `201`.
-4. Consultar el ID recibido.
-5. Comprobar el email mockeado.
-6. Crear un usuario `superadmin`.
-7. Confirmar la llamada SMS.
-8. Repetir el mismo email para comprobar el `409`.
-9. Probar el DNI `99999999w` para comprobar el conflicto externo.
+1. Check `GET /users/1`.
+2. Create an `admin` user.
+3. Confirm the `201` response.
+4. Retrieve the returned ID.
+5. Check the mocked email.
+6. Create a `superadmin` user.
+7. Confirm the SMS call.
+8. Repeat the same email to check for a `409`.
+9. Try DNI `99999999w` to check the external conflict.
 
 ### 9.4 MockServer
 
-Contratos disponibles:
+Available contracts:
 
-| Método | Ruta | Resultado |
+| Method | Path | Result |
 | --- | --- | --- |
-| `PATCH` | `/check-dni` | `409` para `99999999w`; `200` para otros DNIs configurados |
-| `POST` | `/email` | `200` y cuerpo mockeado |
-| `POST` | `/sms` | `200` y cuerpo mockeado |
+| `PATCH` | `/check-dni` | `409` for `99999999w`; `200` for other configured DNIs |
+| `POST` | `/email` | `200` and mocked response body |
+| `POST` | `/sms` | `200` and mocked response body |
 
 ---
 
-## 10. Estrategia de pruebas
+## 10. Testing strategy
 
-### 10.1 Pirámide aplicada
+### 10.1 Testing pyramid
 
-| Nivel | Objetivo | Herramienta |
+| Level | Goal | Tool |
 | --- | --- | --- |
-| Unitarias | Reglas aisladas y comportamiento de adaptadores | JUnit/Spring Test |
-| Integración | Contratos reales con PostgreSQL, Flyway y MockServer | `UserApiIntegrationTest` |
-| Aceptación | Flujos HTTP completos desde el cliente | Failsafe `*IT` |
-| Carga | Concurrencia y volúmenes escalonados | Java HTTP Client y Maven |
+| Unit | Isolated rules and adapter behavior | JUnit/Spring Test |
+| Integration | Real contracts with PostgreSQL, Flyway, and MockServer | `UserApiIntegrationTest` |
+| Acceptance | End-to-end HTTP flows from the client | Failsafe `*IT` |
+| Load | Concurrency and staged volumes | Java HTTP Client and Maven |
 
-### 10.2 Pruebas unitarias
+### 10.2 Unit tests
 
-Cubren:
+They cover:
 
-- Validación de nombre, email y rol.
-- Campos obligatorios.
-- Validación DNI.
-- Email duplicado.
-- Guardado persistido.
-- Fallo de notificación posterior a persistencia.
-- Cuerpos HTTP.
-- Estrategias de email y SMS.
+- Name, email, and role validation.
+- Required fields.
+- DNI validation.
+- Duplicate email.
+- Persistence of created users.
+- Notification failure after persistence.
+- HTTP request bodies.
+- Email and SMS strategies.
 
-### 10.3 Pruebas de integración
+### 10.3 Integration tests
 
-`UserApiIntegrationTest` cubre:
+`UserApiIntegrationTest` covers:
 
-- Flyway y migraciones.
-- Base `users_test`.
-- Creación y lectura.
-- Separación por sala.
-- Contratos externos exactos.
-- DNI conflictivo.
-- Restricciones únicas de base de datos.
-- Continuidad si falla la notificación después de persistir.
+- Flyway and migrations.
+- The `users_test` database.
+- Creation and retrieval.
+- Room isolation.
+- Exact external contracts.
+- Conflicting DNI.
+- Database unique constraints.
+- Continuation when notification fails after persistence.
 
-### 10.4 Pruebas de aceptación
+### 10.4 Acceptance tests
 
-Las clases `*IT` ejecutadas por Failsafe cubren:
+The `*IT` classes run by Failsafe cover:
 
-- Creación y lectura `admin`.
-- Creación y SMS `superadmin`.
-- Nombre, email, DNI y rol inválidos.
-- Ausencia de llamada externa cuando falla una validación local.
-- Flujo secuencial POST/GET y medición básica de latencia.
+- `admin` creation and retrieval.
+- `superadmin` creation and SMS.
+- Invalid name, email, DNI, and role.
+- No external call when local validation fails.
+- Sequential POST/GET flow and basic latency measurement.
 
 ---
 
-## 11. Ejecución de pruebas
+## 11. Running tests
 
-### 11.1 Suite estándar
+### 11.1 Standard suite
 
-Con PostgreSQL y MockServer activos:
+With PostgreSQL and MockServer running:
 
 ```powershell
 mvn clean verify
 ```
 
-Secuencia de Maven:
+Maven sequence:
 
-1. Limpia `target`.
-2. Compila producción y pruebas.
-3. Ejecuta pruebas unitarias e integración con Surefire.
-4. Ejecuta las clases `*IT` con Failsafe.
-5. Genera informes bajo `target`.
+1. Cleans `target`.
+2. Compiles production and test code.
+3. Runs unit and integration tests with Surefire.
+4. Runs `*IT` classes with Failsafe.
+5. Generates reports under `target`.
 
-`mvn clean verify` no ejecuta por sí mismo la prueba masiva de 50.000 flujos. No existe aún una clase sin exclusión ni selección automática en el ciclo estándar.
+`mvn clean verify` does not run the 50,000-flow load test by itself. The load test is not part of the standard test lifecycle and must be selected explicitly.
 
-### 11.2 Comprobaciones previas a Maven
+### 11.2 Pre-Maven checks
 
 ```powershell
 java -version
@@ -537,11 +537,11 @@ docker exec postgres_db psql -U user -d users_test -c "SELECT 1;"
 curl.exe http://localhost:1080/mockserver/status
 ```
 
-Todos los comandos previos deben ejecutarse desde la raíz del repositorio y finalizar sin errores.
+All commands above must be run from the repository root and complete without errors.
 
-### 11.3 Solo carga masiva
+### 11.3 Large-scale load test only
 
-La prueba Java admite hasta 50.000 flujos:
+The Java test supports up to 50,000 flows:
 
 ```powershell
 mvn clean verify `
@@ -551,21 +551,21 @@ mvn clean verify `
   -DskipITs
 ```
 
-La ejecución exige:
+The run requires:
 
-- PostgreSQL en `5432`.
-- Base `users_test`.
-- MockServer en `1080`.
-- Perfil `test`.
-- Aplicación iniciada por el propio test en puerto aleatorio.
+- PostgreSQL on port `5432`.
+- The `users_test` database.
+- MockServer on port `1080`.
+- The `test` profile.
+- The application started by the test on a random port.
 
-Salvaguardas:
+Safeguards:
 
-- Entre 1 y 50.000 flujos.
-- Más de 1.000 exige `-Dcapacity.test.confirm=users_test`.
-- Más de 50.000 se rechaza.
-- Los registros creados se eliminan al finalizar.
-- El log de MockServer se limpia por lotes.
-- `-DskipITs` evita que Failsafe ejecute también las pruebas de aceptación durante `verify`.
+- Between 1 and 50,000 flows.
+- More than 1,000 flows requires `-Dcapacity.test.confirm=users_test`.
+- More than 50,000 flows is rejected.
+- Created records are deleted at the end.
+- MockServer logs are cleared in batches.
+- `-DskipITs` prevents Failsafe from also running acceptance tests during `verify`.
 
 ---
